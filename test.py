@@ -18,7 +18,7 @@ import dotenv
 import hydra
 from omegaconf import DictConfig
 
-@hydra.main(config_path=f"{root}/configs", config_name="test.yaml")
+@hydra.main(config_path=f"{root}/configs", config_name="test.yaml", version_base=None)
 def main(config: DictConfig):
 
     # Imports can be nested inside @hydra.main to optimize tab completion
