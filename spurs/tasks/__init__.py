@@ -13,7 +13,6 @@ from spurs.utils.lr_scheduler import get_scheduler
 from spurs.utils.optim import get_optimizer
 from omegaconf import DictConfig
 from pytorch_lightning import LightningModule
-from pytorch_lightning.utilities.types import _METRIC_COLLECTION
 from torch import distributed as dist
 from torch import nn
 from torch.nn import functional as F
@@ -123,7 +122,7 @@ class TaskLitModule(LightningModule):
     def stage(self):
         return self._stage
 
-    def log(self, name: str, value: _METRIC_COLLECTION, prog_bar: bool = False, logger: bool = True, on_step: Optional[bool] = None, on_epoch: Optional[bool] = None, **kwargs) -> None:
+    def log(self, name: str, value: Any, prog_bar: bool = False, logger: bool = True, on_step: Optional[bool] = None, on_epoch: Optional[bool] = None, **kwargs) -> None:
         if on_epoch and not self.training:
             self.valid_logged[name] = value
         return super().log(name, value, prog_bar, logger, on_step, on_epoch, **kwargs)
@@ -135,20 +134,11 @@ class TaskLitModule(LightningModule):
     def training_step(self, batch: Any, batch_idx: int):
         raise NotImplementedError
 
-    def training_step_end(self, step_output: Union[torch.Tensor, Dict[str, Any]]) -> Union[torch.Tensor, Dict[str, Any]]:
-        return super().training_step_end(step_output)
-
-    def training_epoch_end(self, outputs: List[Any]):
-        pass
-
     # -------# Evaluating #-------- #
     def validation_step(self, batch: Any, batch_idx: int):
         raise NotImplementedError
 
-    def validation_step_end(self, *args, **kwargs) -> Optional[Union[torch.Tensor, Dict[str, Any]]]:
-        return super().validation_step_end(*args, **kwargs)
-
-    def validation_epoch_end(self, outputs: List[Any]):
+    def on_validation_epoch_end(self):
         logging_info = ", ".join(f"{key}={val:.3f}" for key, val in self.valid_logged.items())
         logging_info = f"Validation Info @ (Epoch {self.current_epoch}, global step {self.global_step}): {logging_info}"
         log.info(logging_info)
@@ -156,11 +146,8 @@ class TaskLitModule(LightningModule):
     def test_step(self, batch: Any, batch_idx: int):
         return self.validation_step(batch, batch_idx)
 
-    def test_step_end(self, *args, **kwargs) -> Optional[Union[torch.Tensor, Dict[str, Any]]]:
-        return self.validation_step_end(*args, **kwargs)
-
-    def test_epoch_end(self, outputs: List[Any]):
-        return self.validation_epoch_end(outputs)
+    def on_test_epoch_end(self):
+        return self.on_validation_epoch_end()
 
     # -------# Inference/Prediction #-------- #
     def forward(self, batch):

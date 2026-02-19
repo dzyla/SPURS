@@ -19,9 +19,8 @@ import rich.tree
 import torch
 from omegaconf import DictConfig, OmegaConf
 from pytorch_lightning import (Callback, LightningDataModule, LightningModule)
-from pytorch_lightning.utilities.seed import isolate_rng
-from pytorch_lightning.loggers import LightningLoggerBase, TensorBoardLogger
-from pytorch_lightning.utilities import rank_zero_only
+from pytorch_lightning.loggers import Logger, TensorBoardLogger
+from pytorch_lightning.utilities.rank_zero import rank_zero_only
 
 from . import strategies
 from .config import load_yaml_config, instantiate_from_config, resolve_experiment_config
@@ -148,7 +147,7 @@ def log_hyperparameters(
     datamodule: pl.LightningDataModule,
     trainer: pl.Trainer,
     callbacks: List[pl.Callback],
-    logger: List[pl.loggers.LightningLoggerBase],
+    logger: List[pl.loggers.Logger],
 ) -> None:
     """Controls which config parts are saved by Lightning loggers.
 
@@ -195,7 +194,7 @@ def finish(
     datamodule: pl.LightningDataModule,
     trainer: pl.Trainer,
     callbacks: List[pl.Callback],
-    logger: List[pl.loggers.LightningLoggerBase],
+    logger: List[pl.loggers.Logger],
 ) -> None:
     """Makes sure everything closed properly."""
 
@@ -218,7 +217,7 @@ def common_pipeline(config, training=False):
     pl_module: LightningModule = instantiate_from_config(cfg=config.task, group='task', model=config.model)
 
     # Init lightning loggers
-    logger: List[LightningLoggerBase] = []
+    logger: List[Logger] = []
     if "logger" in config:
         for _, lg_conf in config.logger.items():
             if "_target_" in lg_conf:
@@ -368,8 +367,19 @@ def seed_everything(seed, verbose=False) -> int:
 @contextmanager
 def local_seed(seed, enable=True):
     if enable:
-        with isolate_rng():
-            seed_everything(seed)
+        state = torch.get_rng_state()
+        cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+        np_state = np.random.get_state()
+        py_state = random.getstate()
+
+        seed_everything(seed)
+        try:
             yield
+        finally:
+            torch.set_rng_state(state)
+            if cuda_state is not None:
+                torch.cuda.set_rng_state_all(cuda_state)
+            np.random.set_state(np_state)
+            random.setstate(py_state)
     else:
         yield

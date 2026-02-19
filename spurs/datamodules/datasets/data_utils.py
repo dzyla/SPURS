@@ -13,10 +13,9 @@ from typing import (Any, Callable, Iterator, List, Sequence, Tuple, TypeVar,
 import esm
 import numpy as np
 import torch
-from pytorch_lightning.utilities.seed import seed_everything
+from pytorch_lightning import seed_everything
 from torch import distributed as dist
 from torch import nn
-from torch.utils.data import DataChunk
 from torch.utils.data.distributed import DistributedSampler
 from torch.utils.data.sampler import BatchSampler, SequentialSampler
 
@@ -144,7 +143,7 @@ class MaxTokensBatchSampler(BatchSampler):
     def __len__(self):
         return len(self.bucket_batches)
 
-    def __iter__(self) -> Iterator[DataChunk[T_co]]:
+    def __iter__(self) -> Iterator[List[T_co]]:
         for batch, batch_size in self.bucket_batches:
             yield batch
 

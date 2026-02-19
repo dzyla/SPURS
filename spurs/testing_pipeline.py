@@ -7,7 +7,7 @@ from torch import nn
 import hydra
 from omegaconf import DictConfig
 from pytorch_lightning import LightningDataModule, LightningModule, Trainer, seed_everything
-from pytorch_lightning.loggers import LightningLoggerBase
+from pytorch_lightning.loggers import Logger
 
 from spurs import utils
 
@@ -26,7 +26,7 @@ def test(config: DictConfig) -> None:
 
     # Set seed for random number generators in pytorch, numpy and python.random
     if config.get("seed"):
-        seed_everything(config.seed, workers=True)
+        seed_everything(config.seed)
 
     # Convert relative ckpt path to absolute path if necessary
     if not os.path.isabs(config.ckpt_path):

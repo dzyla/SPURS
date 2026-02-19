@@ -13,7 +13,7 @@ from pytorch_lightning import (
     seed_everything,
 
 )
-from pytorch_lightning.loggers import LightningLoggerBase
+from pytorch_lightning.loggers import Logger
 
 from spurs import utils
 
@@ -35,7 +35,7 @@ def train(config: DictConfig) -> Optional[float]:
 
     # Set seed for random number generators in pytorch, numpy and python.random
     if config.get("seed"):
-        seed_everything(config.seed, workers=True)
+        seed_everything(config.seed)
 
     # Convert relative ckpt path to absolute path if necessary
     ckpt_path = not config.train.get("force_restart", False) and config.train.get("ckpt_path")

@@ -1,8 +1,9 @@
 defaults:
   - default.yaml
 
-gpus: auto
-strategy: ddp_sharded_fbo
+accelerator: auto
+devices: auto
+strategy: ddp
 precision: 32
 
 # sync_batchnorm: True

@@ -1,13 +1,19 @@
 # https://github.com/BytedProtein/ByProt/blob/dd279dc85f76ee2c28c819b71bf3911b90159f0a/src/byprot/utils/strategies.py
 from typing import Dict, List, Union
+import warnings
 
-from pytorch_lightning.strategies import StrategyRegistry
-from pytorch_lightning.strategies.sharded import DDPShardedStrategy
-from torch.optim import Optimizer
+try:
+    from pytorch_lightning.strategies import StrategyRegistry
+    from pytorch_lightning.strategies.sharded import DDPShardedStrategy
+    from torch.optim import Optimizer
+    from pytorch_lightning.utilities.imports import _FAIRSCALE_AVAILABLE
+except ImportError:
+    # PL 2.0+ or missing deps
+    DDPShardedStrategy = None
+    _FAIRSCALE_AVAILABLE = False
+    StrategyRegistry = None
 
-from pytorch_lightning.utilities.imports import _FAIRSCALE_AVAILABLE
-
-if _FAIRSCALE_AVAILABLE:
+if DDPShardedStrategy is not None and _FAIRSCALE_AVAILABLE:
     from fairscale.optim import OSS
 
     class DDPShardedFBOStrategy(DDPShardedStrategy):
@@ -32,9 +38,12 @@ if _FAIRSCALE_AVAILABLE:
                 description="DDP Shared Strategy with force_broadcast_object enabled",
             )
 
-    StrategyRegistry.register(
-        "ddp_sharded_fbo",
-        DDPShardedFBOStrategy,
-        description="DDP Shared Strategy with force_broadcast_object enabled",
-        force_broadcast_object=True,
-    )
+    if StrategyRegistry:
+        StrategyRegistry.register(
+            "ddp_sharded_fbo",
+            DDPShardedFBOStrategy,
+            description="DDP Shared Strategy with force_broadcast_object enabled",
+            force_broadcast_object=True,
+        )
+else:
+    warnings.warn("DDPShardedStrategy not available. 'ddp_sharded_fbo' strategy will not be registered.")
